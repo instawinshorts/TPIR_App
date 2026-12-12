@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TPIR Report Studio</title>
+  <script>
+    /* ===== SET THESE TWO ===== */
+    var SHEET_ID = "1rqmgkH8n2FFRaBTpvGFnNq7_nHSA8DDM-R0Ff0thPV8"; /* Google Sheet ID (between /d/ and /edit in your sheet link) */
+    var CLOUD_URL = ""; /* Paste your Apps Script Web App /exec URL here (https://script.google.com/macros/s/.../exec) */
+    /* ========================= */
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -209,6 +215,7 @@
       cursor: pointer;
       transition: all 0.15s ease;
       white-space: nowrap;
+      text-decoration: none;
     }
     .btn:hover { background: var(--surface-hover); border-color: var(--muted); }
     .btn:active { transform: translateY(1px); }
@@ -256,7 +263,7 @@
     .container {
       max-width: 1280px;
       margin: 0 auto;
-      padding: 24px 20px 48px;
+      padding: 24px 20px 64px;
     }
     .page-head {
       display: flex;
@@ -530,7 +537,7 @@
     .editor-shell.no-prev #prev { display: none; }
 
     .editor-pane {
-      padding: 18px 22px 48px;
+      padding: 18px 22px 64px;
       min-width: 0;
     }
     .editor-bar {
@@ -583,7 +590,6 @@
       word-break: break-all;
     }
 
-    /* Mobile-style navigation bar: raised gradient circle for the active tab */
     .dl-banner { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; font-size: 13px; border: 1px solid; }
     .dl-banner.bad { background: var(--bad-soft); color: var(--bad); border-color: var(--bad); }
     .dl-banner.warn { background: var(--acc-soft); color: var(--acc); border-color: var(--acc); }
@@ -683,6 +689,8 @@
       text-transform: uppercase;
       color: #8a8a92;
       font-weight: 700;
+      cursor: default;
+      user-select: none;
     }
     .nm-in h2 {
       margin: 0;
@@ -697,7 +705,6 @@
       font-size: 13px;
       color: #82828a;
     }
-    /* Role switcher pills inside login (Engineer Login & New Engineer only) */
     .nm-tabs {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -951,7 +958,6 @@
     .file:last-child { border-bottom: 0; }
     .file span { flex: 1; word-break: break-all; font-size: 13px; }
 
-    /* Step Navigation Footer inside Report Editor */
     .step-nav {
       display: flex;
       align-items: center;
@@ -1024,6 +1030,9 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
     }
+    .settings-grid .span-all {
+      grid-column: 1 / -1;
+    }
     .logo-preview-box {
       margin-top: 10px;
       height: 84px;
@@ -1038,14 +1047,14 @@
     .logo-preview-box img { max-height: 68px; max-width: 100%; object-fit: contain; }
 
     /* ==========================================================================
-       11. CUSTOM MODALS & TOASTS (NO NATIVE ALERT/CONFIRM/PROMPT)
+       11. CUSTOM MODALS, TOASTS & FLOATING SYNC BUTTON
        ========================================================================== */
     dialog.modal {
       border: 1px solid var(--line);
       border-radius: 14px;
       background: var(--surface);
       color: var(--ink);
-      max-width: 420px;
+      max-width: 460px;
       width: 92%;
       padding: 20px;
       box-shadow: var(--shadow-lg);
@@ -1075,6 +1084,26 @@
       animation: toastIn 0.2s ease;
     }
     @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    #cloudb {
+      position: fixed;
+      left: 14px;
+      bottom: 14px;
+      z-index: 99;
+      background: var(--pri);
+      color: #fff;
+      border: 0;
+      border-radius: 99px;
+      padding: 8px 15px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-lg);
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+    #cloudb:hover { background: var(--pri-hover); }
 
     /* ==========================================================================
        12. A4 PRINTABLE REPORT STYLES (DOUBLE BORDER + BLUE HEADER BANNER)
@@ -1211,7 +1240,6 @@
     .ob .im { height: 70mm; display: flex; justify-content: center; align-items: center; }
     .ob .im img { height: 100%; max-width: 100%; object-fit: contain; }
 
-    /* Hidden print container when printing from Dashboard/All Reports */
     #print-mount { display: none; }
 
     /* ==========================================================================
@@ -1240,7 +1268,7 @@
     @media print {
       @page { size: A4; margin: 0; }
       body { background: #fff !important; }
-      .topbar, .editor-pane, .pbar, .toast-wrap, dialog, .non-print, #login { display: none !important; }
+      .topbar, .editor-pane, .pbar, .toast-wrap, dialog, .non-print, #login, #cloudb { display: none !important; }
       .editor-shell { display: block !important; }
       #prev {
         display: block !important;
@@ -1307,7 +1335,7 @@
     </div>
   </dialog>
 
-  <!-- Custom Password Reset Dialog (replaces native prompt) -->
+  <!-- Custom Password Reset Dialog -->
   <dialog class="modal" id="pwd-dlg">
     <h3 id="pwd-title" style="margin:0 0 6px;font-size:16px">Reset Password</h3>
     <p id="pwd-sub" class="hint" style="margin:0 0 14px;font-size:13px"></p>
@@ -1321,10 +1349,18 @@
     </div>
   </dialog>
 
-  <!-- Discreet Excel User Directory Setup Dialog (for initial admin upload) -->
+  <!-- Discreet Admin Setup Dialog (Google Sheets URL + Excel Import) -->
   <dialog class="modal" id="excel-setup-dlg">
-    <h3 style="margin:0 0 6px;font-size:16px">Import Users from Excel (.xlsx / .csv)</h3>
-    <p class="hint" style="margin:0 0 12px;font-size:13px">Upload your Excel sheet defining <b>Owner</b> and <b>Engineer</b> accounts (columns: <code>Role, Full Name, Username, Password, Code</code>).</p>
+    <h3 style="margin:0 0 6px;font-size:16px">Admin Setup — Google Sheet &amp; Excel Users</h3>
+    <p class="hint" style="margin:0 0 10px;font-size:12.5px">Connect to your Google Apps Script Web App URL (ending in <code>/exec</code>) to sync users, logos, and reports automatically.</p>
+    <label style="margin-bottom:10px">Google Apps Script Web App URL (/exec)
+      <input id="excel-setup-gsurl" placeholder="https://script.google.com/macros/s/.../exec">
+    </label>
+    <div class="row" style="margin-bottom:14px">
+      <button class="btn p sm" id="excel-setup-gsconnect">Connect &amp; Load from Google Sheet</button>
+    </div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
+    <p class="hint" style="margin:0 0 10px;font-size:12.5px">Or import <b>Owner</b> and <b>Engineer</b> accounts from an Excel/CSV file (columns: <code>Role, Full Name, Username, Password, Code</code>).</p>
     <label style="margin-bottom:10px">Select Excel or CSV File
       <input type="file" accept=".xlsx,.xls,.csv" id="excel-setup-file">
     </label>
@@ -1341,6 +1377,9 @@
   <!-- Toast Container -->
   <div class="toast-wrap" id="toasts"></div>
 
+  <!-- Floating Google Sheet Sync Button -->
+  <button id="cloudb" type="button" title="Sync with Google Sheet">&#8635; Sync</button>
+
   <!-- Shared Datalists -->
   <datalist id="ql"></datalist>
   <datalist id="eng-list"></datalist>
@@ -1354,6 +1393,42 @@
   </datalist>
 
   <script>
+    /* ==========================================================================
+       0. GOOGLE SHEETS CONFIGURATION (Wired to var SHEET_ID & var CLOUD_URL)
+       ========================================================================== */
+    const GOOGLE_SHEET_ID = (typeof SHEET_ID !== 'undefined' && SHEET_ID) ? SHEET_ID : '1rqmgkH8n2FFRaBTpvGFnNq7_nHSA8DDM-R0Ff0thPV8';
+    const DEFAULT_SHEET_URL = (typeof CLOUD_URL !== 'undefined' && CLOUD_URL) ? CLOUD_URL : '';
+    const SHEET_URL_KEY = 'tpir_sheet_url';
+
+    function getSheetUrl() {
+      try {
+        const stored = (localStorage.getItem(SHEET_URL_KEY) || '').trim();
+        return stored || DEFAULT_SHEET_URL.trim();
+      } catch (e) {
+        return DEFAULT_SHEET_URL.trim();
+      }
+    }
+
+    function setSheetUrl(u) {
+      try {
+        const clean = String(u || '').trim();
+        if (clean) localStorage.setItem(SHEET_URL_KEY, clean);
+        else localStorage.removeItem(SHEET_URL_KEY);
+      } catch (e) {}
+    }
+
+    function validateSheetUrl(u) {
+      const s = String(u || '').trim();
+      if (!s) return 'Please paste your Google Apps Script Web App URL.';
+      if (s.includes('docs.google.com/spreadsheets')) {
+        return 'That is the Google Sheet link. Please paste the Apps Script Web App URL ending in /exec.';
+      }
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(\?.*)?$/i.test(s)) {
+        return 'Invalid URL format. It must start with https://script.google.com/macros/s/ and end with /exec';
+      }
+      return '';
+    }
+
     /* ==========================================================================
        1. INLINE SVG ICON LIBRARY (LUCIDE-STYLE 24x24)
        ========================================================================== */
@@ -1386,7 +1461,8 @@
       panel: '<svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>',
       arrowLeft: '<svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
       arrowRight: '<svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>',
-      mapPin: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>'
+      mapPin: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+      cloud: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>'
     };
 
     /* ==========================================================================
@@ -1419,7 +1495,6 @@
       'Copy of Hand-over/Take-over document'
     ];
 
-    /* Section 9 — Supporting Documents (Annexures): one upload slot per document type */
     const SUPC = [
       { k: 'sup1', t: 'Approved Estimate' },
       { k: 'sup2', t: 'BOQ (Bill of Quantities)' },
@@ -1458,7 +1533,6 @@
 
     const UNITS = ['NOS', 'KM', 'MTR', 'KG', 'MT', 'SET', 'LOT', 'PAIR', 'SQM', 'CUM', 'LTR', 'ROLL', 'DRUM', 'BAG', 'JOB', 'LS'];
 
-    /* Editor sub-tabs ordered to mirror the printed report structure */
     const EDITOR_TABS = [
       { label: 'Project Info', icon: 'info' },
       { label: 'Group Photo & Team', icon: 'users' },
@@ -1471,7 +1545,7 @@
     ];
 
     /* ==========================================================================
-       3. STATE, UTILITIES & STORAGE (INDEXEDDB WITH SAFE FALLBACK)
+       3. STATE, UTILITIES & STORAGE (INDEXEDDB + GOOGLE SHEETS SYNC)
        ========================================================================== */
     const $ = s => document.querySelector(s);
     const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1480,7 +1554,6 @@
     const tpiTag = r => `TPI-${r.ecode ? r.ecode + '-' : ''}${String(r.seq || '').padStart(3, '0')}`;
     const tpirNo = r => `${r.dzone || 'Zone'}/${r.ddiv || 'Division'}/${r.dcircle || 'Circle'}/Letter No: ${r.callNo || '000'}/${tpiTag(r)}`;
 
-    /* Built-in placeholder logos (embedded, never break offline / in PDF) */
     function LOGO_PH(t, c) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="#fff" stroke="${c}" stroke-width="8"/><text x="100" y="95" font-family="Arial" font-size="30" font-weight="700" text-anchor="middle" fill="${c}">${t}</text><text x="100" y="128" font-family="Arial" font-size="24" text-anchor="middle" fill="${c}">LOGO</text></svg>`;
       return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -1510,7 +1583,7 @@
       users: []
     };
     let R = [];
-    let ME = null; // { role: 'owner', username } | { role: 'eng', code, name, username }
+    let ME = null;
     const isOwner = () => !!ME && ME.role === 'owner';
     let cur = null;
     let view = 'dashboard';
@@ -1528,12 +1601,11 @@
     let dashEngQ = '';
     let dashZone = 'All';
     let currentTheme = 'light';
-    let T1, T2;
+    let T1, T2, T3;
 
     const C = () => R.find(r => r.id == cur);
     const getZone = r => String(r?.dzone || r?.zone || '').trim() || 'Unassigned Zone';
 
-    /* Populate shared datalists */
     const OL = LISTS.lib.map(([g, a]) => `<optgroup label="${esc(g)}">${a.map(x => `<option>${esc(x)}</option>`).join('')}</optgroup>`).join('');
     $('#ql').innerHTML = [...LISTS.ql, 'HT Line', 'LT Line', 'Line stringing', 'Pole erection', 'Earthing', 'Guarding', 'Landmark / site photo', 'Stay set', 'Danger plate', 'Pole numbering'].map(x => `<option value="${esc(x)}">`).join('');
 
@@ -1572,6 +1644,124 @@
       return true;
     }
 
+    /* ==========================================================================
+       GOOGLE SHEETS LIVE SYNC CLIENT (CORS-SAFE FOR APPS SCRIPT)
+       ========================================================================== */
+    async function sheetGet(params) {
+      const url = getSheetUrl();
+      if (!url) return null;
+      const qs = new URLSearchParams(params || {}).toString();
+      const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}${qs}`, {
+        method: 'GET',
+        credentials: 'omit',
+        redirect: 'follow'
+      });
+      const text = await res.text();
+      return JSON.parse(text);
+    }
+
+    async function sheetPost(payload) {
+      const url = getSheetUrl();
+      if (!url) return null;
+      const res = await fetch(url, {
+        method: 'POST',
+        credentials: 'omit',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const text = await res.text();
+      return JSON.parse(text);
+    }
+
+    function updateCloudBadge(ok) {
+      const b = $('#cloudb');
+      if (!b || !ME) return;
+      b.style.display = 'inline-flex';
+      if (!getSheetUrl()) {
+        b.innerHTML = '&#9888; Set CLOUD_URL';
+        b.title = 'Paste your Apps Script /exec URL in CLOUD_URL or Settings & Users';
+        return;
+      }
+      const t = new Date().toTimeString().slice(0, 5);
+      b.innerHTML = ok ? `&#10003; Synced ${t}` : '&#8635; Sync';
+      b.title = ok ? `Synced with Google Sheet at ${t} (click to sync again)` : 'Click to sync with Google Sheet';
+    }
+
+    async function syncFromSheet(silent = false) {
+      const url = getSheetUrl();
+      if (!url) return false;
+      try {
+        const params = { action: 'pull' };
+        if (ME) {
+          params.role = ME.role;
+          params.ecode = ME.code || '';
+        }
+        const data = await sheetGet(params);
+        if (!data || !data.ok) {
+          updateCloudBadge(false);
+          if (!silent) toast(data?.error || 'Google Sheet sync failed');
+          return false;
+        }
+        if (Array.isArray(data.users) && data.users.length) {
+          S.users = data.users;
+          normalizeUsers();
+        }
+        if (data.settings && typeof data.settings === 'object') {
+          Object.keys(data.settings).forEach(k => {
+            if (data.settings[k] !== '') S[k] = data.settings[k];
+          });
+          fixLogos();
+        }
+        if (ME && Array.isArray(data.reports)) {
+          R = data.reports;
+          normalizeReports();
+          cur = R.some(x => x.id == cur) ? cur : (R[0]?.id || null);
+        }
+        updateCloudBadge(true);
+        if (!silent) toast('Synced latest data from Google Sheet');
+        return true;
+      } catch (err) {
+        updateCloudBadge(false);
+        if (!silent) toast('Could not reach Google Sheet Web App');
+        return false;
+      }
+    }
+
+    function queuePushReport(r) {
+      if (!r || !getSheetUrl()) return;
+      clearTimeout(T3);
+      T3 = setTimeout(() => {
+        sheetPost({ action: 'saveReport', report: r })
+          .then(res => updateCloudBadge(!!(res && res.ok)))
+          .catch(() => updateCloudBadge(false));
+      }, 900);
+    }
+
+    async function pushAllToSheet() {
+      if (!getSheetUrl()) return false;
+      try {
+        const payload = { action: 'syncAll', reports: R };
+        if (isOwner()) {
+          payload.users = S.users;
+          payload.settings = {
+            company: S.company,
+            hdr: S.hdr,
+            logo1: S.logo1,
+            logo2: S.logo2,
+            cover: S.cover,
+            signupKey: S.signupKey
+          };
+        }
+        const res = await sheetPost(payload);
+        updateCloudBadge(!!(res && res.ok));
+        return !!(res && res.ok);
+      } catch (e) {
+        updateCloudBadge(false);
+        return false;
+      }
+    }
+
     /* Theme Handling */
     function initTheme() {
       const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -1604,7 +1794,7 @@
         el.style.opacity = '0';
         el.style.transition = 'opacity 0.25s';
         setTimeout(() => el.remove(), 260);
-      }, 2400);
+      }, 2600);
     }
 
     let confirmCb = null;
@@ -1679,7 +1869,6 @@
         email: u.email || '',
         pin: u.pin
       }));
-      /* Ensure legacy single-owner credentials are represented in S.users */
       const hasOwner = S.users.some(u => u.role === 'owner');
       if (!hasOwner && S.ownerPin) {
         S.users.unshift({
@@ -1691,7 +1880,6 @@
           pin: S.ownerPin
         });
       }
-      /* Default bootstrap owner if no owner has been imported from Excel yet */
       if (!S.users.some(u => u.role === 'owner')) {
         S.ownerUser = 'owner';
         S.ownerPin = hashPin('owner123');
@@ -1753,6 +1941,9 @@
         S = Object.assign(S, v.S || {});
         fixLogos();
       }
+      if (getSheetUrl()) {
+        await syncFromSheet(true);
+      }
       normalizeUsers();
       normalizeReports();
       cur = R[0]?.id || null;
@@ -1772,7 +1963,6 @@
         setLast({ role: 'eng', code: me.code, name: me.name, username: me.username });
         rememberKnownEngineer(me.code);
       } else {
-        /* Never leave Owner identity cached on the Engineer Welcome Back screen */
         try { localStorage.removeItem(LAST_KEY); } catch (e) {}
       }
       if (!isOwner()) R = R.filter(r => r.ecode === ME.code);
@@ -1789,7 +1979,19 @@
       const nb = $('#top-new'); if (nb) nb.style.display = '';
       refreshEngineerDatalist();
       refreshZoneDatalist();
+      updateCloudBadge(!!getSheetUrl());
       draw();
+
+      if (getSheetUrl()) {
+        syncFromSheet(true).then(ok => {
+          if (ok) {
+            save(true);
+            refreshEngineerDatalist();
+            refreshZoneDatalist();
+            draw();
+          }
+        });
+      }
     }
 
     /* ==========================================================================
@@ -1881,7 +2083,7 @@
       }
 
       if (!imported.length) {
-        toast('No valid rows found (need Username & Password ≥ 4 chars)');
+        toast('No valid rows found (need Username & Password >= 4 chars)');
         return;
       }
 
@@ -1900,7 +2102,6 @@
       }
       normalizeUsers();
 
-      /* Persist directly to IndexedDB even if imported before login */
       try {
         const d = await DB();
         if (d) {
@@ -1914,6 +2115,10 @@
           d.transaction('k', 'readwrite').objectStore('k').put({ R: (old && old.R) || R, S }, 'all');
         }
       } catch (e) {}
+
+      if (getSheetUrl()) {
+        sheetPost({ action: 'saveUsers', users: S.users }).catch(() => {});
+      }
 
       const ownCnt = imported.filter(u => u.role === 'owner').length;
       const engCnt = imported.filter(u => u.role === 'eng').length;
@@ -1971,11 +2176,10 @@
     };
 
     let NEWUSER = null;
-    let loginMode = null; // 'welcome' | 'eng' | 'signup'
+    let loginMode = null;
 
     const LI_ = {
       user: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg>',
-      mail: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>',
       lock: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2zm-8-2a3 3 0 0 1 6 0v2H9V7z"/></svg>',
       key: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 14a5 5 0 1 1 4.9-6H22v4h-2v3h-4v-3h-3.1A5 5 0 0 1 7 14zm0-7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>',
       eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>'
@@ -2005,6 +2209,7 @@
       let el = $('#login');
       if (!el) { el = document.createElement('div'); el.id = 'login'; document.body.appendChild(el); }
       $('#top-new').style.display = 'none';
+      const cb = $('#cloudb'); if (cb) cb.style.display = 'none';
 
       const engineers = (S.users || []).filter(u => u.role === 'eng');
       const last = getLast();
@@ -2013,7 +2218,6 @@
       if (mode) loginMode = mode;
       else if (!loginMode) loginMode = lastEng ? 'welcome' : 'eng';
 
-      /* Only Engineer Login (or Welcome Back) and New Engineer are ever shown */
       const m = (loginMode === 'welcome' && !lastEng) ? 'eng' : loginMode;
       const field = (label, icon, inputHtml, isPwd = false) => `
         <div class="nm-field-wrap">
@@ -2081,7 +2285,6 @@
           </div>
         </div>`;
 
-      /* Discreet 3-click on brand title opens Excel User Directory Import (not shown to engineers) */
       let brandClicks = 0, brandTimer = null;
       $('#nm-brand-trigger')?.addEventListener('click', () => {
         brandClicks++;
@@ -2089,11 +2292,12 @@
         brandTimer = setTimeout(() => { brandClicks = 0; }, 1200);
         if (brandClicks >= 3) {
           brandClicks = 0;
+          const inp = $('#excel-setup-gsurl');
+          if (inp) inp.value = getSheetUrl();
           $('#excel-setup-dlg')?.showModal();
         }
       });
 
-      /* Password visibility toggles */
       el.querySelectorAll('[data-eye]').forEach(btn => {
         btn.onclick = () => {
           const inp = btn.parentElement.querySelector('input');
@@ -2101,7 +2305,6 @@
         };
       });
 
-      /* Auto-identify returning engineer as they type their username on Engineer Login */
       if (m === 'eng') {
         const uInp = $('#lg-user');
         const knownSet = new Set(getKnownEngineers());
@@ -2127,6 +2330,9 @@
           const code = genCode(uname);
           NEWUSER = { role: 'eng', code, name, username: uname, pin: hashPin(a) };
           S.users = [...(S.users || []), NEWUSER];
+          if (getSheetUrl()) {
+            sheetPost({ action: 'addUser', user: NEWUSER }).catch(() => {});
+          }
           signIn({ role: 'eng', code, name, username: uname });
           save(true);
           toast(`Account created! Username: ${uname} · Code: ${code}`);
@@ -2138,7 +2344,6 @@
         if (!enteredUser) return showLogin('Please enter your username.');
         if (!pwd) return showLogin('Please enter your password.');
 
-        /* Authenticate against the Excel/directory user list — automatically detects Owner vs Engineer */
         const u = findUser(enteredUser);
         if (u && hashPin(pwd) === u.pin) {
           return signIn({ role: u.role, code: u.code, name: u.name, username: u.username });
@@ -2157,25 +2362,25 @@
       else (el.querySelector('input'))?.focus();
     }
 
-    function save(immediate = false) {
+    function save(immediate = false, pushReport = null) {
       clearTimeout(T1);
       const write = async () => {
         try {
           if (!ME) return;
           const d = await DB();
-          if (!d) return;
-          let out = { R, S };
-          if (!isOwner()) {
-            const old = await new Promise(res => { try { const g = d.transaction('k').objectStore('k').get('all'); g.onsuccess = () => res(g.result); g.onerror = () => res(null); } catch (e) { res(null); } });
-            const others = ((old && old.R) || []).filter(x => x.ecode !== ME.code);
-            let S2 = (old && old.S) || S;
-            if (NEWUSER && !(S2.users || []).some(u => u.code === NEWUSER.code)) S2 = Object.assign({}, S2, { users: [...(S2.users || []), NEWUSER] });
-            out = { R: [...R, ...others], S: S2 };
+          if (d) {
+            let out = { R, S };
+            if (!isOwner()) {
+              const old = await new Promise(res => { try { const g = d.transaction('k').objectStore('k').get('all'); g.onsuccess = () => res(g.result); g.onerror = () => res(null); } catch (e) { res(null); } });
+              const others = ((old && old.R) || []).filter(x => x.ecode !== ME.code);
+              let S2 = (old && old.S) || S;
+              if (NEWUSER && !(S2.users || []).some(u => u.code === NEWUSER.code)) S2 = Object.assign({}, S2, { users: [...(S2.users || []), NEWUSER] });
+              out = { R: [...R, ...others], S: S2 };
+            }
+            d.transaction('k', 'readwrite').objectStore('k').put(out, 'all');
           }
-          d.transaction('k', 'readwrite').objectStore('k').put(out, 'all');
-        } catch (e) {
-          /* ignore storage errors in restricted environments */
-        }
+          if (pushReport) queuePushReport(pushReport);
+        } catch (e) {}
       };
       if (immediate) return write();
       T1 = setTimeout(write, 280);
@@ -2228,7 +2433,7 @@
       cur = r.id;
       view = 'editor';
       tab = 0;
-      save();
+      save(false, r);
       refreshEngineerDatalist();
       refreshZoneDatalist();
       draw();
@@ -2250,7 +2455,7 @@
       cur = copy.id;
       view = 'editor';
       tab = 0;
-      save();
+      save(false, copy);
       refreshEngineerDatalist();
       refreshZoneDatalist();
       draw();
@@ -2311,7 +2516,6 @@
       return o;
     }
 
-    /* Auto-Suggestion Helper */
     const sugLine = l => {
       const x = l.toLowerCase().replace(/free from [a-z ,]+/g, 'ok');
       const neg = /\b(not|without|short|missing|absent|damag|bent|deform|crack|rust|corros|reject|hold|replace|defect|leak|improper|inadequate|insufficient|incomplete|variation|non-conform|loose|exceed)|more than|less than/.test(x);
@@ -3130,7 +3334,7 @@
       return `
         <div class="card">
           <div class="card-head">
-            <h3>${IC.users} Users &amp; Roles (Excel Directory)</h3>
+            <h3>${IC.users} Users &amp; Roles (Excel / Sheet Directory)</h3>
             <div class="row">
               <button class="btn sm" id="u-excel-tpl">${IC.download} Excel Template</button>
               <label class="btn p sm" style="margin:0;cursor:pointer;display:inline-flex;color:#fff">
@@ -3139,7 +3343,7 @@
               </label>
             </div>
           </div>
-          <p class="hint">Define <b>Owner</b> and <b>Engineer</b> roles in Excel (columns: <code>Role, Full Name, Username, Password, Code</code>). Owners see all engineers' reports and dashboard; engineers only see Engineer Login and New Engineer creation.</p>
+          <p class="hint">Define <b>Owner</b> and <b>Engineer</b> roles in Excel or in your Google Sheet <code>Users</code> tab. Owners see all engineers' reports and dashboard; engineers only see Engineer Login and New Engineer creation.</p>
           ${us.map(u => `
             <div class="file">
               <span>
@@ -3177,17 +3381,35 @@
     }
 
     function renderSettings() {
+      const curUrl = getSheetUrl();
       return `
         <div class="container non-print">
           <div class="page-head">
             <div>
               <h2>Settings &amp; Branding</h2>
-              <p>Customize company details, client/agency logos, cover banner, user access, and data backups.</p>
+              <p>Connect Google Sheets, customize company details, client/agency logos, user access, and backups.</p>
             </div>
             <button class="btn p" id="set-save">${IC.check} Save Branding</button>
           </div>
 
           <div class="settings-grid">
+            <div class="card span-all" style="border-color:var(--pri-border)">
+              <div class="card-head">
+                <h3>${IC.cloud} Google Sheets Live Sync <span class="badge ${curUrl ? 'ok' : 'warn'}">${curUrl ? 'Connected' : 'Not Connected'}</span></h3>
+                <a class="btn sm" href="https://docs.google.com/spreadsheets/d/${esc(GOOGLE_SHEET_ID)}/edit" target="_blank" rel="noopener">Open Google Sheet ↗</a>
+              </div>
+              <p class="hint">Paste your deployed Google Apps Script Web App URL (ending in <code>/exec</code>) below, or set <code>var CLOUD_URL</code> at the top of <code>TPIR_Report_App.html</code> so all engineers connect automatically.</p>
+              <label>Apps Script Web App URL (/exec)
+                <input id="gs_url" value="${esc(curUrl)}" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+              </label>
+              <div class="row" style="margin-top:12px">
+                <button class="btn p sm" id="gs_save">${IC.check} Save &amp; Test Connection</button>
+                <button class="btn sm" id="gs_pull">${IC.download} Pull from Sheet</button>
+                <button class="btn sm" id="gs_push">${IC.upload} Push All to Sheet</button>
+              </div>
+              <p id="gs_msg" class="hint" style="margin:8px 0 0;min-height:16px"></p>
+            </div>
+
             <div class="card">
               <div class="card-head"><h3>Organization &amp; Header</h3></div>
               <label>Company Name (Page Header &amp; Cover "Prepared by")
@@ -3510,6 +3732,35 @@
       e.target.value = '';
       $('#excel-setup-dlg').close();
     });
+    $('#excel-setup-gsconnect').addEventListener('click', async () => {
+      const u = ($('#excel-setup-gsurl')?.value || '').trim();
+      const err = validateSheetUrl(u);
+      if (err) return toast(err);
+      setSheetUrl(u);
+      toast('Connecting to Google Sheet…');
+      const ok = await syncFromSheet(false);
+      if (ok) {
+        $('#excel-setup-dlg').close();
+        showLogin('', 'eng');
+      }
+    });
+
+    $('#cloudb').addEventListener('click', async () => {
+      if (!getSheetUrl()) {
+        if (isOwner()) { view = 'settings'; draw(); }
+        return toast('Paste your Apps Script /exec URL in CLOUD_URL (top of file) or Settings & Users');
+      }
+      const b = $('#cloudb');
+      b.innerHTML = '&#8635; Syncing…';
+      await pushAllToSheet();
+      const ok = await syncFromSheet(false);
+      if (ok) {
+        save(true);
+        refreshEngineerDatalist();
+        refreshZoneDatalist();
+        draw();
+      }
+    });
 
     document.addEventListener('input', e => {
       const t = e.target;
@@ -3557,11 +3808,11 @@
         return;
       }
 
-      save();
+      save(false, r);
       prev();
     });
 
-    document.addEventListener('click', e => {
+    document.addEventListener('click', async e => {
       const t = e.target.closest('button');
       if (!t) return;
       if (t.id === 'logout') {
@@ -3574,155 +3825,118 @@
         $('#me-chip').style.display = 'none';
         $('#logout').style.display = 'none';
         $('#top-new').style.display = 'none';
+        $('#cloudb').style.display = 'none';
         load();
         return;
       }
-      if (!isOwner()) return;
-      if (t.id === 'u-excel-tpl') { downloadUsersExcelTemplate(); return; }
-      if (t.id === 'u-add') {
-        const role = ($('#u-role')?.value === 'owner') ? 'owner' : 'eng';
-        const name = ($('#u-name').value || '').trim();
-        const uname = ($('#u-uname').value || '').trim().toLowerCase().replace(/\s+/g, '');
-        const code = ($('#u-code').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-        const pin = $('#u-pin').value;
-        if (!name || !code) return toast('Enter full name and code');
-        if (uname.length < 3) return toast('Username must be at least 3 characters');
-        if (pin.length < 4) return toast('Password must be at least 4 characters');
-        if ((S.users || []).some(u => u.code === code)) return toast('That user code is already used');
-        if ((S.users || []).some(u => (u.username || '').toLowerCase() === uname)) return toast('That username is already used');
-        S.users = [...(S.users || []), { role, code, name, username: uname, pin: hashPin(pin) }];
-        save(); draw(); toast(`${role === 'owner' ? 'Owner' : 'Engineer'} added: ${name}`); return;
-      }
-      if (t.dataset.uDel) {
-        const u = S.users.find(x => x.code === t.dataset.uDel);
-        if (u && u.role === 'owner' && S.users.filter(x => x.role === 'owner').length <= 1) {
-          return toast('At least one Owner account must remain');
+
+      if (isOwner()) {
+        if (t.id === 'gs_save') {
+          const u = ($('#gs_url')?.value || '').trim();
+          const msgEl = $('#gs_msg');
+          if (!u) {
+            setSheetUrl('');
+            updateCloudBadge(false);
+            draw();
+            toast('Google Sheet disconnected');
+            return;
+          }
+          const err = validateSheetUrl(u);
+          if (err) {
+            if (msgEl) { msgEl.textContent = err; msgEl.style.color = 'var(--bad)'; }
+            return toast(err);
+          }
+          setSheetUrl(u);
+          if (msgEl) { msgEl.textContent = 'Testing connection…'; msgEl.style.color = 'var(--muted)'; }
+          try {
+            const res = await sheetGet({ action: 'ping' });
+            if (res && res.ok) {
+              updateCloudBadge(true);
+              if (msgEl) { msgEl.textContent = `Connected to "${res.sheetName}"!`; msgEl.style.color = 'var(--ok)'; }
+              toast(`Connected to Google Sheet: ${res.sheetName}`);
+              draw();
+            } else {
+              if (msgEl) { msgEl.textContent = res?.error || 'Connection failed.'; msgEl.style.color = 'var(--bad)'; }
+              toast('Connection failed');
+            }
+          } catch (err2) {
+            if (msgEl) { msgEl.textContent = 'Could not reach Web App. Ensure Deployment has "Who has access: Anyone".'; msgEl.style.color = 'var(--bad)'; }
+            toast('Could not reach Web App');
+          }
+          return;
         }
-        confirmModal('Remove user', `Remove ${u ? u.name : ''}? Any reports they created remain visible to Owners.`, 'Remove', () => {
-          S.users = S.users.filter(x => x.code !== t.dataset.uDel);
-          save(); draw(); toast('User removed');
-        });
-        return;
-      }
-      if (t.dataset.uPin) {
-        const u = S.users.find(x => x.code === t.dataset.uPin);
-        if (!u) return;
-        pwdModal('Reset Password', `Set a new password for ${u.name} (@${u.username || u.code.toLowerCase()}).`, newPwd => {
-          u.pin = hashPin(newPwd);
-          if (u.role === 'owner' && u.username === S.ownerUser) S.ownerPin = u.pin;
-          save();
-          toast('Password updated for ' + u.name);
-        });
-        return;
-      }
-      if (t.id === 'own-key-save') {
-        const v = ($('#own-key').value || '').trim();
-        S.signupKey = v ? hashPin('key:' + v) : '';
-        save(); draw(); toast(v ? 'Sign-up key set' : 'Sign-up key removed');
-        return;
-      }
-    });
-
-    document.addEventListener('change', async e => {
-      const t = e.target;
-
-      if (t.id === 'u-excel-imp' && t.files[0] && isOwner()) {
-        await importUsersExcel(t.files[0], true);
-        t.value = '';
-        return;
-      }
-
-      if (t.id === 'dash-zone') { dashZone = t.value; draw(); return; }
-      if (t.id === 'dash-eng') { dashEng = t.value; draw(); return; }
-      if (t.id === 'rep-zone') { filterZone = t.value; draw(); return; }
-      if (t.id === 'rep-eng') { filterEng = t.value; draw(); return; }
-      if (t.id === 'rep-st') { filterStatus = t.value; draw(); return; }
-      if (t.id === 'rep-gr') { filterGrade = t.value; draw(); return; }
-      if (t.id === 'rep-switch') { cur = +t.value; tab = 0; draw(); return; }
-
-      if (t.id === 'bk-import' && t.files[0] && isOwner()) {
-        try {
-          const parsed = JSON.parse(await t.files[0].text());
-          if (Array.isArray(parsed.R)) R = parsed.R;
-          if (parsed.S) S = Object.assign(S, parsed.S);
-          fixLogos();
-          normalizeUsers();
-          normalizeReports();
-          cur = R[0]?.id || null;
-          save();
-          refreshEngineerDatalist();
-          refreshZoneDatalist();
+        if (t.id === 'gs_pull') {
+          const ok = await syncFromSheet(false);
+          if (ok) {
+            save(true);
+            refreshEngineerDatalist();
+            refreshZoneDatalist();
+            draw();
+          }
+          return;
+        }
+        if (t.id === 'gs_push') {
+          toast('Pushing all data to Google Sheet…');
+          const ok = await pushAllToSheet();
+          toast(ok ? 'All users, settings & reports pushed to Google Sheet' : 'Push failed — check Web App URL');
+          return;
+        }
+        if (t.id === 'u-excel-tpl') { downloadUsersExcelTemplate(); return; }
+        if (t.id === 'u-add') {
+          const role = ($('#u-role')?.value === 'owner') ? 'owner' : 'eng';
+          const name = ($('#u-name').value || '').trim();
+          const uname = ($('#u-uname').value || '').trim().toLowerCase().replace(/\s+/g, '');
+          const code = ($('#u-code').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+          const pin = $('#u-pin').value;
+          if (!name || !code) return toast('Enter full name and code');
+          if (uname.length < 3) return toast('Username must be at least 3 characters');
+          if (pin.length < 4) return toast('Password must be at least 4 characters');
+          if ((S.users || []).some(u => u.code === code)) return toast('That user code is already used');
+          if ((S.users || []).some(u => (u.username || '').toLowerCase() === uname)) return toast('That username is already used');
+          S.users = [...(S.users || []), { role, code, name, username: uname, pin: hashPin(pin) }];
+          save(true);
+          if (getSheetUrl()) sheetPost({ action: 'saveUsers', users: S.users }).catch(() => {});
           draw();
-          toast('Backup restored successfully');
-        } catch (err) {
-          toast('Invalid backup file');
+          toast(`${role === 'owner' ? 'Owner' : 'Engineer'} added: ${name}`);
+          return;
         }
-        t.value = '';
-        return;
-      }
-
-      if (t.id === 's_u_1' && t.files[0]) { S.logo1 = (await shrink(t.files[0], 500, 0.85, true)) || S.logo1; save(); draw(); toast('Client logo updated'); return; }
-      if (t.id === 's_u_2' && t.files[0]) { S.logo2 = (await shrink(t.files[0], 500, 0.85, true)) || S.logo2; save(); draw(); toast('Agency logo updated'); return; }
-      if (t.id === 's_u_cover' && t.files[0]) { S.cover = await shrink(t.files[0], 1400, 0.82); save(); draw(); toast('Cover banner updated'); return; }
-
-      const r = C();
-      const d = t.dataset;
-      if (!r) return;
-
-      if (d.img && t.files[0]) {
-        const [k, i, f] = d.img.split(':');
-        r[k][i][f] = await shrink(t.files[0]);
-        save();
-        draw();
-      } else if (d.link) {
-        const [k, i] = d.link.split(':');
-        const sg = r.sug[i];
-        const o = r.obs.find(x => x.id == t.value);
-        if (o) {
-          Object.assign(sg, {
-            ob: o.id,
-            m: o.e || o.l,
-            o: o.o,
-            cat: ['General', 'Major', 'Critical'].includes(o.cat) ? o.cat : 'Major',
-            rec: sugText(o.o)
+        if (t.dataset.uDel) {
+          const u = S.users.find(x => x.code === t.dataset.uDel);
+          if (u && u.role === 'owner' && S.users.filter(x => x.role === 'owner').length <= 1) {
+            return toast('At least one Owner account must remain');
+          }
+          confirmModal('Remove user', `Remove ${u ? u.name : ''}? Any reports they created remain visible to Owners.`, 'Remove', () => {
+            S.users = S.users.filter(x => x.code !== t.dataset.uDel);
+            save(true);
+            if (getSheetUrl()) sheetPost({ action: 'saveUsers', users: S.users }).catch(() => {});
+            draw();
+            toast('User removed');
           });
-          sg.img = sg.img || o.imgs[0] || '';
-        } else {
-          sg.ob = '';
+          return;
         }
-        save();
-        draw();
-      } else if (d.grp && t.files[0]) {
-        r.groupPhoto = await shrink(t.files[0], 1400, 0.78);
-        save();
-        draw();
-        toast('Group photograph attached');
-      } else if (d.imgs && t.files.length) {
-        const [k, i] = d.imgs.split(':');
-        for (const f of t.files) r[k][i].imgs.push(await shrink(f));
-        save();
-        draw();
-      } else if (d.files && t.files.length) {
-        for (const f of t.files) r[d.files].push(await attach(f));
-        save();
-        draw();
-        toast('Attachment added');
-      } else if (d.lib) {
-        const [k, i] = d.lib.split(':');
-        const o = r[k][i];
-        if (t.value) {
-          o.o = (o.o ? o.o + '\n' : '') + t.value;
-          save();
+        if (t.dataset.uPin) {
+          const u = S.users.find(x => x.code === t.dataset.uPin);
+          if (!u) return;
+          pwdModal('Reset Password', `Set a new password for ${u.name} (@${u.username || u.code.toLowerCase()}).`, newPwd => {
+            u.pin = hashPin(newPwd);
+            if (u.role === 'owner' && u.username === S.ownerUser) S.ownerPin = u.pin;
+            save(true);
+            if (getSheetUrl()) sheetPost({ action: 'saveUsers', users: S.users }).catch(() => {});
+            toast('Password updated for ' + u.name);
+          });
+          return;
+        }
+        if (t.id === 'own-key-save') {
+          const v = ($('#own-key').value || '').trim();
+          S.signupKey = v ? hashPin('key:' + v) : '';
+          save(true);
+          if (getSheetUrl()) sheetPost({ action: 'saveSettings', settings: S }).catch(() => {});
           draw();
+          toast(v ? 'Sign-up key set' : 'Sign-up key removed');
+          return;
         }
-      } else if (d.k === 'status' || d.k === 'grade') {
-        draw();
       }
-    });
 
-    document.addEventListener('click', async e => {
-      const t = e.target.closest('button');
-      if (!t) return;
       const d = t.dataset;
       const r = C();
 
@@ -3749,7 +3963,8 @@
         confirmModal('Delete Report', `Permanently delete ${tpiTag(target)} (${target.desc || target.work || 'Untitled'})?`, 'Delete', () => {
           R = R.filter(x => x.id != d.rmId);
           if (cur == d.rmId) cur = R[0]?.id || null;
-          save();
+          save(true);
+          if (getSheetUrl()) sheetPost({ action: 'deleteReport', id: d.rmId }).catch(() => {});
           refreshEngineerDatalist();
           refreshZoneDatalist();
           draw();
@@ -3765,19 +3980,27 @@
         const l2 = ($('#s_logo2')?.value || '').trim();
         if (l1) S.logo1 = await urlToData(l1);
         if (l2) S.logo2 = await urlToData(l2);
-        save();
+        save(true);
+        if (getSheetUrl()) sheetPost({ action: 'saveSettings', settings: S }).catch(() => {});
         draw();
         toast('Branding settings saved');
         return;
       }
-      if (t.id === 's_clear_cover') { S.cover = ''; save(); draw(); toast('Cover image cleared'); return; }
+      if (t.id === 's_clear_cover') {
+        S.cover = '';
+        save(true);
+        if (getSheetUrl()) sheetPost({ action: 'saveSettings', settings: S }).catch(() => {});
+        draw();
+        toast('Cover image cleared');
+        return;
+      }
       if (t.id === 'set-theme') { toggleTheme(); return; }
       if (t.id === 'bk-export') { exportBackupJSON(); return; }
 
       if (!r) return;
-      if (d.t !== undefined) { save(true); tab = +d.t; draw(); return; }
+      if (d.t !== undefined) { save(true, r); tab = +d.t; draw(); return; }
       if (t.id === 'ed-next') {
-        save(true);
+        save(true, r);
         if (tab < EDITOR_TABS.length - 1) {
           tab++;
           draw();
@@ -3787,7 +4010,7 @@
         return;
       }
       if (t.id === 'ed-prev') {
-        save(true);
+        save(true, r);
         if (tab > 0) {
           tab--;
           draw();
@@ -3797,11 +4020,11 @@
       }
       if (t.id === 'ed-save-final') {
         r.final = !r.final; r.finalAt = r.final ? new Date().toISOString() : '';
-        save(true); draw(); toast(r.final ? 'Report saved ✓' : 'Report reopened as draft'); return;
+        save(true, r); draw(); toast(r.final ? 'Report saved ✓' : 'Report reopened as draft'); return;
       }
       if (t.id === 'ed-finish') {
         r.final = true; r.finalAt = new Date().toISOString();
-        save(true);
+        save(true, r);
         toast('Report saved');
         printReport(r);
         return;
@@ -3811,9 +4034,11 @@
       if (t.id === 'ed-print' || t.id === 'pr') { printReport(r); return; }
       if (t.id === 'ed-rm') {
         confirmModal('Delete Report', `Permanently delete ${tpiTag(r)} (${r.desc || r.work || 'Untitled'})?`, 'Delete', () => {
+          const delId = cur;
           R = R.filter(x => x.id != cur);
           cur = R[0]?.id || null;
-          save();
+          save(true);
+          if (getSheetUrl()) sheetPost({ action: 'deleteReport', id: delId }).catch(() => {});
           refreshEngineerDatalist();
           refreshZoneDatalist();
           draw();
@@ -3851,18 +4076,18 @@
             added++;
           }
         });
-        save();
+        save(false, r);
         draw();
         toast(added ? `Generated ${added} suggestion(s)` : 'All observations already have suggestions');
       } else if (d.sg !== undefined) {
         const sg = r.sug[d.sg];
         sg.rec = sugText(sg.o);
-        save();
+        save(false, r);
         draw();
         toast('Recommendation refreshed');
       } else if (d.delgrp) {
         r.groupPhoto = '';
-        save();
+        save(false, r);
         draw();
       } else if (d.imp) {
         r.team = [
@@ -3870,37 +4095,156 @@
           ...r.tkc.filter(x => x.n).map(x => ({ n: x.n, d: x.d, o: 'TKC' })),
           ...r.engs.filter(x => x.n).map(x => ({ n: x.n, d: 'TPI Engineer', o: 'TPIA' }))
         ];
-        save();
+        save(false, r);
         draw();
         toast('Imported team members from Project Info');
       } else if (d.addp) {
         r[d.addp].push(blank(d.addp));
-        save();
+        save(false, r);
         draw();
       } else if (d.delp) {
         const [k, i] = d.delp.split(':');
         if (r[k].length > 1) r[k].splice(i, 1);
         else r[k][0] = blank(k);
-        save();
+        save(false, r);
         draw();
       } else if (d.delimg) {
         const [k, i, j] = d.delimg.split(':');
         r[k][i].imgs.splice(j, 1);
-        save();
+        save(false, r);
         draw();
       } else if (d.add) {
         r[d.add].push(LI[d.add].n());
-        save();
+        save(false, r);
         draw();
       } else if (d.del) {
         const [k, i] = d.del.split(':');
         r[k].splice(i, 1);
-        save();
+        save(false, r);
         draw();
       } else if (d.delf) {
         const [k, i] = d.delf.split(':');
         r[k].splice(i, 1);
-        save();
+        save(false, r);
+        draw();
+      }
+    });
+
+    document.addEventListener('change', async e => {
+      const t = e.target;
+
+      if (t.id === 'u-excel-imp' && t.files[0] && isOwner()) {
+        await importUsersExcel(t.files[0], true);
+        t.value = '';
+        return;
+      }
+
+      if (t.id === 'dash-zone') { dashZone = t.value; draw(); return; }
+      if (t.id === 'dash-eng') { dashEng = t.value; draw(); return; }
+      if (t.id === 'rep-zone') { filterZone = t.value; draw(); return; }
+      if (t.id === 'rep-eng') { filterEng = t.value; draw(); return; }
+      if (t.id === 'rep-st') { filterStatus = t.value; draw(); return; }
+      if (t.id === 'rep-gr') { filterGrade = t.value; draw(); return; }
+      if (t.id === 'rep-switch') { cur = +t.value; tab = 0; draw(); return; }
+
+      if (t.id === 'bk-import' && t.files[0] && isOwner()) {
+        try {
+          const parsed = JSON.parse(await t.files[0].text());
+          if (Array.isArray(parsed.R)) R = parsed.R;
+          if (parsed.S) S = Object.assign(S, parsed.S);
+          fixLogos();
+          normalizeUsers();
+          normalizeReports();
+          cur = R[0]?.id || null;
+          save(true);
+          refreshEngineerDatalist();
+          refreshZoneDatalist();
+          draw();
+          toast('Backup restored successfully');
+        } catch (err) {
+          toast('Invalid backup file');
+        }
+        t.value = '';
+        return;
+      }
+
+      if (t.id === 's_u_1' && t.files[0]) {
+        S.logo1 = (await shrink(t.files[0], 500, 0.85, true)) || S.logo1;
+        save(true);
+        if (getSheetUrl()) sheetPost({ action: 'saveSettings', settings: S }).catch(() => {});
+        draw();
+        toast('Client logo updated');
+        return;
+      }
+      if (t.id === 's_u_2' && t.files[0]) {
+        S.logo2 = (await shrink(t.files[0], 500, 0.85, true)) || S.logo2;
+        save(true);
+        if (getSheetUrl()) sheetPost({ action: 'saveSettings', settings: S }).catch(() => {});
+        draw();
+        toast('Agency logo updated');
+        return;
+      }
+      if (t.id === 's_u_cover' && t.files[0]) {
+        S.cover = await shrink(t.files[0], 1400, 0.82);
+        save(true);
+        if (getSheetUrl()) sheetPost({ action: 'saveSettings', settings: S }).catch(() => {});
+        draw();
+        toast('Cover banner updated');
+        return;
+      }
+
+      const r = C();
+      const d = t.dataset;
+      if (!r) return;
+
+      if (d.img && t.files[0]) {
+        const [k, i, f] = d.img.split(':');
+        r[k][i][f] = await shrink(t.files[0]);
+        save(false, r);
+        draw();
+      } else if (d.link) {
+        const [k, i] = d.link.split(':');
+        const sg = r.sug[i];
+        const o = r.obs.find(x => x.id == t.value);
+        if (o) {
+          Object.assign(sg, {
+            ob: o.id,
+            m: o.e || o.l,
+            o: o.o,
+            cat: ['General', 'Major', 'Critical'].includes(o.cat) ? o.cat : 'Major',
+            rec: sugText(o.o)
+          });
+          sg.img = sg.img || o.imgs[0] || '';
+        } else {
+          sg.ob = '';
+        }
+        save(false, r);
+        draw();
+      } else if (d.grp && t.files[0]) {
+        r.groupPhoto = await shrink(t.files[0], 1400, 0.78);
+        save(false, r);
+        draw();
+        toast('Group photograph attached');
+      } else if (d.imgs && t.files.length) {
+        const [k, i] = d.imgs.split(':');
+        for (const f of t.files) r[k][i].imgs.push(await shrink(f));
+        save(false, r);
+        draw();
+      } else if (d.files && t.files.length) {
+        for (const f of t.files) r[d.files].push(await attach(f));
+        save(false, r);
+        draw();
+        toast('Attachment added');
+      } else if (d.lib) {
+        const [k, i] = d.lib.split(':');
+        const o = r[k][i];
+        if (t.value) {
+          o.o = (o.o ? o.o + '\n' : '') + t.value;
+          save(false, r);
+          draw();
+        }
+      } else if (d.k === 'status' || d.k === 'grade') {
+        save(false, r);
         draw();
       }
     });
