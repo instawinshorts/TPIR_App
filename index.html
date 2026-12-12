@@ -3752,7 +3752,6 @@
       }
       const b = $('#cloudb');
       b.innerHTML = '&#8635; Syncing…';
-      await pushAllToSheet();
       const ok = await syncFromSheet(false);
       if (ok) {
         save(true);
@@ -4248,6 +4247,27 @@
         draw();
       }
     });
+
+    /* Auto-refresh from Google Sheet: checks a tiny "rev" fingerprint every 45s and only
+       downloads data when the sheet changed. Runs on the dashboard only, so it never
+       interrupts a report that is being edited. */
+    let LAST_SHEET_REV = '';
+    setInterval(async () => {
+      try {
+        if (document.hidden || !ME || !getSheetUrl() || view !== 'dashboard') return;
+        if (document.querySelector('dialog[open]')) return;
+        const info = await sheetGet({ action: 'rev' });
+        if (!info || !info.ok || info.rev === LAST_SHEET_REV) return;
+        LAST_SHEET_REV = info.rev;
+        const ok = await syncFromSheet(true);
+        if (ok && view === 'dashboard') {
+          save(true);
+          refreshEngineerDatalist();
+          refreshZoneDatalist();
+          draw();
+        }
+      } catch (e) {}
+    }, 45000);
 
     /* Initialize Application */
     load();
