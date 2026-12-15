@@ -1208,14 +1208,17 @@
       padding: 4mm 6mm 12mm 6mm;
     }
     .pg h4 { font-size: 12pt; color: #2f5597; margin: 8px 0 8px; font-weight: 700; }
-    .dt td, .dt th { border: 1px solid #000; padding: 4px 6px; vertical-align: top; text-align: left; }
+    .dt td, .dt th { border: 1px solid #000; padding: 4px 6px; vertical-align: middle; text-align: left; }
     .dt th { background: #b4c6e7; text-align: center; }
     .dt td.c { text-align: center; }
+    .dt td.l { text-align: left; }
     .dt.ckt { table-layout: fixed; width: 100%; }
     .dt.ckt th, .dt.ckt td { font-size: 7.5pt; padding: 3px 2px; word-break: break-word; vertical-align: middle; }
     .dt.ckt td { font-size: 8pt; }
     .dt.ckt td.yes { font-weight: 700; color: #1b5e20; }
     .dt.ckt td.no { font-weight: 700; color: #b71c1c; }
+    .dt.ckl td.yes { font-weight: 700; color: #1b5e20; text-align: center; }
+    .dt.ckl td.no { font-weight: 700; color: #b71c1c; text-align: center; }
     .ft {
       position: absolute;
       bottom: 8.5mm;
@@ -1733,9 +1736,47 @@
       clearTimeout(T3);
       T3 = setTimeout(() => {
         sheetPost({ action: 'saveReport', report: r })
-          .then(res => updateCloudBadge(!!(res && res.ok)))
+          .then(res => {
+            updateCloudBadge(!!(res && res.ok));
+            if (res && res.driveError && !window.__driveErrShown) {
+              window.__driveErrShown = true;
+              toast('Report saved, but Google Drive failed: ' + res.driveError);
+            }
+          })
           .catch(() => updateCloudBadge(false));
       }, 900);
+    }
+
+    /* Saves the ORIGINAL PDF into Google Drive (folder: TPIR Report - (25-26) / report no. / PDFs Attached).
+       Images are saved to Drive automatically by the Apps Script whenever the report is saved. */
+    async function uploadPdfToDrive(r, key, entry, file) {
+      if (!getSheetUrl()) return;
+      if (file.size > 15 * 1024 * 1024) {
+        toast('PDF is over 15 MB, so the original was not saved to Drive (its pages are still in the report).');
+        return;
+      }
+      try {
+        const data = await rd(file);
+        const section = key === 'callF' ? 'Inspection Call Letter'
+          : key === 'supF' ? 'Other Supporting Documents'
+          : ((SUPC.find(c => c.k === key) || {}).t || key);
+        const res = await sheetPost({
+          action: 'uploadPdf',
+          report: { id: r.id, ecode: r.ecode, seq: r.seq, fy: r.fy, created: r.created },
+          section, name: file.name, data
+        });
+        if (res && res.ok) {
+          const rr = R.find(x => x.id == r.id) || r;
+          const list = rr[key] || [];
+          const e = list.find(x => x === entry) || list.find(x => x.t === 'pdf' && x.n === entry.n && !x.drive);
+          if (e) { e.drive = { id: res.id, url: res.url }; save(false, rr); }
+          toast('PDF saved to Google Drive');
+        } else {
+          toast('PDF not saved to Drive: ' + ((res && res.error) || 'unknown error'));
+        }
+      } catch (err) {
+        toast('Could not upload the PDF to Google Drive');
+      }
     }
 
     async function pushAllToSheet() {
@@ -2451,6 +2492,7 @@
       copy.final = false;
       copy.subDate = copy.created;
       copy.desc = (copy.desc ? copy.desc + ' (Copy)' : 'Copied Report');
+      ['callF', 'supF', ...SUPC.map(c => c.k)].forEach(k => (copy[k] || []).forEach(f => { delete f.drive; }));
       R.unshift(copy);
       cur = copy.id;
       view = 'editor';
@@ -2701,7 +2743,7 @@
         <input type="file" multiple data-files="${k}" style="margin-bottom:10px">
         ${r[k].map((f, i) => `
           <div class="file">
-            <span>${esc(f.n)} <span class="badge neutral">${f.t === 'file' ? 'listed only' : f.p.length + ' page' + (f.p.length > 1 ? 's' : '')}</span></span>
+            <span>${esc(f.n)} <span class="badge neutral">${f.t === 'file' ? 'listed only' : f.p.length + ' page' + (f.p.length > 1 ? 's' : '')}</span>${f.drive && f.drive.url ? ` <a href="${esc(f.drive.url)}" target="_blank" rel="noopener" title="Original PDF saved in Google Drive">Drive ↗</a>` : ''}</span>
             <button class="btn d sm" data-delf="${k}:${i}">${IC.trash} Remove</button>
           </div>`).join('') || '<p class="hint" style="margin:6px 0 0">No files attached yet.</p>'}
       </div>`;
@@ -3557,9 +3599,9 @@
       add(3, `<h4>3. Inspection Team &amp; Group Photograph</h4>${r.groupPhoto ? `<img class="pgimg" style="max-height:110mm" src="${r.groupPhoto}"><div class="cap">${esc(r.groupCap || 'Group photograph of inspection team')}</div>` : '<p>Group photograph not attached.</p>'}<table class="dt"><tr><th style="width:9%">Sl. No</th><th>Name</th><th>Designation</th><th>Organisation</th></tr>${(r.team || []).map((x, i) => `<tr><td class="c">${i + 1}</td><td>${esc(x.n)}</td><td>${esc(x.d)}</td><td>${esc(x.o)}</td></tr>`).join('') || '<tr><td colspan="4" class="c">—</td></tr>'}</table>`);
 
       add(4, `<h4>4. List of Documents Provided for Field Inspection</h4>
-        <table class="dt ckt">
-          <tr><th style="width:6%">Sr. No.</th><th style="width:16%">TPIR No</th>${CK.map(c => `<th>${esc(c)}</th>`).join('')}</tr>
-          <tr><td class="c">${esc(r.seq || 1)}</td><td class="c">${esc(no)}</td>${CK.map((c, i) => { const y = r.chk[i] === 'Yes'; return `<td class="c ${y ? 'yes' : 'no'}">${y ? 'Yes' : 'No'}</td>`; }).join('')}</tr>
+        <table class="dt ckl">
+          <tr><th style="width:9%">Sr. No.</th><th>Documents</th><th style="width:20%">Provided (Yes / No)</th></tr>
+          ${CK.map((c, i) => { const y = r.chk[i] === 'Yes'; return `<tr><td class="c">${i + 1}</td><td class="l">${esc(c)}</td><td class="c ${y ? 'yes' : 'no'}">${y ? 'Yes' : 'No'}</td></tr>`; }).join('')}
         </table>`);
 
       chunk(r.qty, 20).forEach((q, k) => add(5, `<h4>5. Comparison between Executed and Inspected Quantity${k ? ' (contd.)' : ''}</h4><table class="dt"><tr><th rowspan="2">S.No</th><th rowspan="2">Description of Work / Material</th><th rowspan="2">Unit</th><th rowspan="2">Qty as per Estimate / Scope (A)</th><th rowspan="2">Qty as Billed / Executed (B)</th><th rowspan="2">Qty Verified (C)</th><th colspan="2">Deviation in work</th><th rowspan="2">Remarks, if any</th></tr><tr><th>Difference from Scope (A-C)</th><th>Difference in MB (B-C)</th></tr>${q.map((x, i) => `<tr><td class="c">${k * 20 + i + 1}</td><td>${esc(x.d)}</td><td class="c">${esc(x.u)}</td><td class="c">${f(x.a)}</td><td class="c">${f(x.b)}</td><td class="c">${f(x.c)}</td><td class="c">${f(x.a - x.c)}</td><td class="c">${f(x.b - x.c)}</td><td>${esc(x.m)}</td></tr>`).join('') || '<tr><td colspan="9" class="c">—</td></tr>'}</table>`));
@@ -3575,7 +3617,7 @@
       r.obs.forEach((o, i) => (o.imgs.length ? o.imgs : [null]).forEach((p, j) => bl.push(`<div class="ob"><div class="im">${p ? `<img src="${p}">` : ''}</div><div class="cap">${p ? `Photo-${pad(o.pr[j])}- ${esc(o.e || o.l)}` : ''}</div><table class="dt"><tr><th style="width:9%">Sl.no</th><th>Observation</th><th style="width:16%">Category</th></tr><tr><td class="c">${i + 1}</td><td>${nl(o.o)}</td><td class="c">${o.cat}</td></tr></table></div>`)));
       chunk(bl, 2).forEach(p => { if (p.length) add(6, p.join('')); });
 
-      chunk(r.sug, 3).forEach((q, k) => add(7, `<h4>7. TPI Technical Suggestions${k ? ' (contd.)' : ''}:</h4><table class="dt"><tr><th>Sl. No</th><th>Material</th><th>Site Photo</th><th>Observation</th><th>Recommendation</th><th>Category</th><th>Remarks</th></tr>${q.map((s, i) => `<tr><td class="c">${k * 3 + i + 1}</td><td class="c">${esc(s.m)}</td><td class="c">${s.img ? `<img src="${s.img}" style="max-width:34mm;max-height:38mm">` : ''}</td><td>${nl(s.o)}</td><td>${nl(s.rec)}</td><td class="c">${s.cat}</td><td>${esc(s.rm)}</td></tr>`).join('') || '<tr><td colspan="7" class="c">—</td></tr>'}</table>`));
+      chunk(r.sug, 3).forEach((q, k) => add(7, `<h4>7. TPI Technical Suggestions${k ? ' (contd.)' : ''}:</h4><table class="dt"><tr><th>Sl. No</th><th>Material</th><th>Site Photo</th><th>Observation</th><th>Recommendation</th><th>Category</th><th>Remarks</th></tr>${q.map((s, i) => `<tr><td class="c">${k * 3 + i + 1}</td><td>${esc(s.m)}</td><td class="c">${s.img ? `<img src="${s.img}" style="max-width:34mm;max-height:38mm">` : ''}</td><td>${nl(s.o)}</td><td>${nl(s.rec)}</td><td class="c">${s.cat}</td><td>${esc(s.rm)}</td></tr>`).join('') || '<tr><td colspan="7" class="c">—</td></tr>'}</table>`));
 
       add(8, `<h4>8. Conclusion</h4><p>${nl(r.concl) || '—'}</p>`);
 
@@ -4230,7 +4272,11 @@
         save(false, r);
         draw();
       } else if (d.files && t.files.length) {
-        for (const f of t.files) r[d.files].push(await attach(f));
+        for (const f of t.files) {
+          const entry = await attach(f);
+          r[d.files].push(entry);
+          if (entry.t === 'pdf') uploadPdfToDrive(r, d.files, entry, f);
+        }
         save(false, r);
         draw();
         toast('Attachment added');
